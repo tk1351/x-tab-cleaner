@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "X Tab Cleaner",
+  "version": "0.1.0",
+  "description": "Hides the X home timeline's recommended tab without affecting unrelated recommendation areas.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
+      "js": [
+        "src/timeline-tabs.js",
+        "src/content-script.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
