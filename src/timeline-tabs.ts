@@ -7,7 +7,9 @@
   const FOLLOWING_LABEL = "フォロー中";
 
   function normalizeVisibleText(text: string | null | undefined): string {
-    return String(text || "").replace(/\s+/g, " ").trim();
+    return String(text || "")
+      .replace(/\s+/g, " ")
+      .trim();
   }
 
   function getElementText(element: Element | null): string {

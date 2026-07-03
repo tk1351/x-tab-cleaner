@@ -5,14 +5,8 @@
   "description": "Hides the X home timeline's recommended tab without affecting unrelated recommendation areas.",
   "content_scripts": [
     {
-      "matches": [
-        "https://x.com/*",
-        "https://twitter.com/*"
-      ],
-      "js": [
-        "dist/timeline-tabs.js",
-        "dist/content-script.js"
-      ],
+      "matches": ["https://x.com/*", "https://twitter.com/*"],
+      "js": ["dist/timeline-tabs.js", "dist/content-script.js"],
       "run_at": "document_idle"
     }
   ]

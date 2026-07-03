@@ -81,8 +81,11 @@ class FakeElement {
   }
 
   closest(selector: string): FakeElement | null {
-    let current: FakeElement | null = this;
+    if (matchesSimpleSelector(this, selector)) {
+      return this;
+    }
 
+    let current = this.parentElement;
     while (current) {
       if (matchesSimpleSelector(current, selector)) {
         return current;
@@ -206,11 +209,7 @@ test("does nothing when the expected following tab is missing", () => {
 test("does nothing when there are multiple exact recommended tabs in the tablist", () => {
   const firstRecommended = wrappedTab("おすすめ");
   const secondRecommended = wrappedTab("おすすめ");
-  const tablist = timelineTablist([
-    firstRecommended,
-    secondRecommended,
-    wrappedTab("フォロー中"),
-  ]);
+  const tablist = timelineTablist([firstRecommended, secondRecommended, wrappedTab("フォロー中")]);
 
   assert.equal(cleanerApi.hideRecommendedTabInTablist(asParentNode(tablist)), false);
   assert.equal(firstRecommended.getAttribute(cleanerApi.HIDDEN_ATTRIBUTE), null);
