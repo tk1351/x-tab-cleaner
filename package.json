@@ -2,9 +2,20 @@
   "name": "x-tab-cleaner",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "Chrome extension that hides the X home timeline recommended tab.",
   "scripts": {
-    "test": "node --test"
+    "build": "tsc --project tsconfig.json",
+    "build:test": "tsc --project tsconfig.test.json",
+    "pretest": "npm run build && npm run build:test",
+    "test": "node --test dist-test/**/*.test.js",
+    "typecheck": "tsc --project tsconfig.json --noEmit && tsc --project tsconfig.test.json --noEmit"
   },
-  "devDependencies": {}
+  "engines": {
+    "node": ">=24.18.0 <25"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.0",
+    "typescript": "^6.0.3"
+  }
 }

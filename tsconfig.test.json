@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": "dist-test",
+    "rootDir": "src",
+    "types": ["node"]
+  },
+  "include": ["src/x-tab-cleaner-globals.d.ts", "src/timeline-tabs.ts", "src/**/*.test.ts"],
+  "exclude": []
+}

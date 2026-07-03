@@ -1,4 +1,4 @@
-(function runXTabCleaner(root) {
+(function runXTabCleaner(root: XTabCleanerRoot & typeof globalThis) {
   "use strict";
 
   const cleaner = root.XTabCleaner;
@@ -7,24 +7,30 @@
     return;
   }
 
+  const activeCleaner = cleaner;
   let scheduled = false;
 
-  function applyCleaner() {
+  function applyCleaner(): void {
     scheduled = false;
-    cleaner.hideRecommendedTabs(root.document);
+    activeCleaner.hideRecommendedTabs(root.document);
   }
 
-  function scheduleCleaner() {
+  function scheduleCleaner(): void {
     if (scheduled) {
       return;
     }
 
     scheduled = true;
-    const scheduleFrame = root.requestAnimationFrame || root.setTimeout;
-    scheduleFrame(applyCleaner);
+
+    if (root.requestAnimationFrame) {
+      root.requestAnimationFrame(applyCleaner);
+      return;
+    }
+
+    root.setTimeout(applyCleaner, 0);
   }
 
-  cleaner.hideRecommendedTabs(root.document);
+  activeCleaner.hideRecommendedTabs(root.document);
 
   const observer = new root.MutationObserver(scheduleCleaner);
   observer.observe(root.document.documentElement, {

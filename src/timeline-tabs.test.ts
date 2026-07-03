@@ -1,55 +1,78 @@
-const assert = require("node:assert/strict");
-const test = require("node:test");
-const cleaner = require("../src/timeline-tabs");
+import assert from "node:assert/strict";
+import test from "node:test";
+import "../dist/timeline-tabs.js";
+
+const cleaner = (globalThis as XTabCleanerRoot).XTabCleaner;
+
+if (!cleaner) {
+  throw new Error("XTabCleaner API was not attached to globalThis.");
+}
+
+const cleanerApi = cleaner;
+
+type TestAttributes = Record<string, string>;
+
+interface TestStyleDeclaration {
+  getPropertyPriority(name: string): string;
+  getPropertyValue(name: string): string;
+  setProperty(name: string, value: string, priority?: string): void;
+}
 
 class FakeStyle {
-  constructor() {
-    this.values = new Map();
-  }
+  private readonly values = new Map<string, { priority: string; value: string }>();
 
-  setProperty(name, value, priority) {
+  setProperty(name: string, value: string, priority = ""): void {
     this.values.set(name, { value, priority });
   }
 
-  getPropertyValue(name) {
+  getPropertyValue(name: string): string {
     return this.values.get(name)?.value || "";
   }
 
-  getPropertyPriority(name) {
+  getPropertyPriority(name: string): string {
     return this.values.get(name)?.priority || "";
   }
 }
 
 class FakeElement {
-  constructor(tagName, attributes = {}, children = [], text = "") {
+  readonly attributes: Map<string, string>;
+  readonly children: FakeElement[] = [];
+  readonly ownText: string;
+  readonly style: TestStyleDeclaration = new FakeStyle();
+  readonly tagName: string;
+  parentElement: FakeElement | null = null;
+
+  constructor(
+    tagName: string,
+    attributes: TestAttributes = {},
+    children: readonly FakeElement[] = [],
+    text = "",
+  ) {
     this.tagName = tagName.toLowerCase();
     this.attributes = new Map(Object.entries(attributes));
-    this.children = [];
-    this.parentElement = null;
     this.ownText = text;
-    this.style = new FakeStyle();
 
     children.forEach((child) => this.appendChild(child));
   }
 
-  appendChild(child) {
+  appendChild(child: FakeElement): void {
     child.parentElement = this;
     this.children.push(child);
   }
 
-  get textContent() {
+  get textContent(): string {
     return `${this.ownText}${this.children.map((child) => child.textContent).join("")}`;
   }
 
-  getAttribute(name) {
+  getAttribute(name: string): string | null {
     return this.attributes.get(name) || null;
   }
 
-  setAttribute(name, value) {
+  setAttribute(name: string, value: string): void {
     this.attributes.set(name, value);
   }
 
-  contains(candidate) {
+  contains(candidate: FakeElement): boolean {
     if (candidate === this) {
       return true;
     }
@@ -57,8 +80,8 @@ class FakeElement {
     return this.children.some((child) => child.contains(candidate));
   }
 
-  closest(selector) {
-    let current = this;
+  closest(selector: string): FakeElement | null {
+    let current: FakeElement | null = this;
 
     while (current) {
       if (matchesSimpleSelector(current, selector)) {
@@ -71,8 +94,8 @@ class FakeElement {
     return null;
   }
 
-  querySelectorAll(selector) {
-    if (selector === cleaner.TABLIST_SELECTOR) {
+  querySelectorAll(selector: string): FakeElement[] {
+    if (selector === cleanerApi.TABLIST_SELECTOR) {
       return collectDescendants(this).filter((element) => {
         return (
           element.tagName === "div" &&
@@ -100,7 +123,11 @@ class FakeElement {
   }
 }
 
-function matchesSimpleSelector(element, selector) {
+function asParentNode(element: FakeElement): ParentNode {
+  return element as unknown as ParentNode;
+}
+
+function matchesSimpleSelector(element: FakeElement, selector: string): boolean {
   const roleMatch = selector.match(/^\[role="([^"]+)"\]$/);
 
   if (roleMatch) {
@@ -110,23 +137,27 @@ function matchesSimpleSelector(element, selector) {
   return false;
 }
 
-function collectDescendants(element) {
+function collectDescendants(element: FakeElement): FakeElement[] {
   return element.children.flatMap((child) => [child, ...collectDescendants(child)]);
 }
 
-function div(attributes = {}, children = [], text = "") {
+function div(
+  attributes: TestAttributes = {},
+  children: readonly FakeElement[] = [],
+  text = "",
+): FakeElement {
   return new FakeElement("div", attributes, children, text);
 }
 
-function tab(label, attributes = {}) {
+function tab(label: string, attributes: TestAttributes = {}): FakeElement {
   return div({ role: "tab", ...attributes }, [], label);
 }
 
-function wrappedTab(label, attributes = {}) {
+function wrappedTab(label: string, attributes: TestAttributes = {}): FakeElement {
   return div({ role: "presentation" }, [tab(label, attributes)]);
 }
 
-function timelineTablist(children) {
+function timelineTablist(children: readonly FakeElement[]): FakeElement {
   return div(
     {
       role: "tablist",
@@ -137,7 +168,7 @@ function timelineTablist(children) {
 }
 
 test("normalizes visible text by trimming and collapsing whitespace", () => {
-  assert.equal(cleaner.normalizeVisibleText("  おす\nす\tめ  "), "おす す め");
+  assert.equal(cleanerApi.normalizeVisibleText("  おす\nす\tめ  "), "おす す め");
 });
 
 test("hides the presentation wrapper for the single recommended home timeline tab", () => {
@@ -150,8 +181,8 @@ test("hides the presentation wrapper for the single recommended home timeline ta
     wrappedTab("フォロー中", { "aria-selected": "true", tabindex: "0" }),
   ]);
 
-  assert.equal(cleaner.hideRecommendedTabInTablist(tablist), true);
-  assert.equal(recommendedWrapper.getAttribute(cleaner.HIDDEN_ATTRIBUTE), "true");
+  assert.equal(cleanerApi.hideRecommendedTabInTablist(asParentNode(tablist)), true);
+  assert.equal(recommendedWrapper.getAttribute(cleanerApi.HIDDEN_ATTRIBUTE), "true");
   assert.equal(recommendedWrapper.style.getPropertyValue("display"), "none");
   assert.equal(recommendedWrapper.style.getPropertyPriority("display"), "important");
 });
@@ -160,16 +191,16 @@ test("does not hide unrelated recommendation text outside the scoped timeline ta
   const recommendationArea = div({}, [], "おすすめユーザー");
   const documentRoot = div({}, [recommendationArea]);
 
-  assert.equal(cleaner.hideRecommendedTabs(documentRoot), 0);
-  assert.equal(recommendationArea.getAttribute(cleaner.HIDDEN_ATTRIBUTE), null);
+  assert.equal(cleanerApi.hideRecommendedTabs(asParentNode(documentRoot)), 0);
+  assert.equal(recommendationArea.getAttribute(cleanerApi.HIDDEN_ATTRIBUTE), null);
 });
 
 test("does nothing when the expected following tab is missing", () => {
   const recommendedWrapper = wrappedTab("おすすめ");
   const tablist = timelineTablist([recommendedWrapper, wrappedTab("通知")]);
 
-  assert.equal(cleaner.hideRecommendedTabInTablist(tablist), false);
-  assert.equal(recommendedWrapper.getAttribute(cleaner.HIDDEN_ATTRIBUTE), null);
+  assert.equal(cleanerApi.hideRecommendedTabInTablist(asParentNode(tablist)), false);
+  assert.equal(recommendedWrapper.getAttribute(cleanerApi.HIDDEN_ATTRIBUTE), null);
 });
 
 test("does nothing when there are multiple exact recommended tabs in the tablist", () => {
@@ -181,15 +212,15 @@ test("does nothing when there are multiple exact recommended tabs in the tablist
     wrappedTab("フォロー中"),
   ]);
 
-  assert.equal(cleaner.hideRecommendedTabInTablist(tablist), false);
-  assert.equal(firstRecommended.getAttribute(cleaner.HIDDEN_ATTRIBUTE), null);
-  assert.equal(secondRecommended.getAttribute(cleaner.HIDDEN_ATTRIBUTE), null);
+  assert.equal(cleanerApi.hideRecommendedTabInTablist(asParentNode(tablist)), false);
+  assert.equal(firstRecommended.getAttribute(cleanerApi.HIDDEN_ATTRIBUTE), null);
+  assert.equal(secondRecommended.getAttribute(cleanerApi.HIDDEN_ATTRIBUTE), null);
 });
 
 test("does not treat partial labels as the target recommended tab", () => {
   const userRecommendations = wrappedTab("おすすめユーザー");
   const tablist = timelineTablist([userRecommendations, wrappedTab("フォロー中")]);
 
-  assert.equal(cleaner.hideRecommendedTabInTablist(tablist), false);
-  assert.equal(userRecommendations.getAttribute(cleaner.HIDDEN_ATTRIBUTE), null);
+  assert.equal(cleanerApi.hideRecommendedTabInTablist(asParentNode(tablist)), false);
+  assert.equal(userRecommendations.getAttribute(cleanerApi.HIDDEN_ATTRIBUTE), null);
 });

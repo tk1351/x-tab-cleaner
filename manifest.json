@@ -10,8 +10,8 @@
         "https://twitter.com/*"
       ],
       "js": [
-        "src/timeline-tabs.js",
-        "src/content-script.js"
+        "dist/timeline-tabs.js",
+        "dist/content-script.js"
       ],
       "run_at": "document_idle"
     }

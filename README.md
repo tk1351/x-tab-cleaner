@@ -4,6 +4,16 @@ Chrome extension that hides the X home timeline's `おすすめ` tab while leavi
 
 ## How to Load
 
+1. Install Node.js `24.18.0`.
+2. Install dependencies and build the extension scripts:
+
+```sh
+npm install
+npm run build
+```
+
+Then load the extension:
+
 1. Open Chrome and go to `chrome://extensions`.
 2. Turn on Developer mode.
 3. Click `Load unpacked`.
@@ -19,6 +29,14 @@ Chrome extension that hides the X home timeline's `おすすめ` tab while leavi
 - Does not click or switch tabs when `おすすめ` is currently selected.
 
 ## Development
+
+Use Node.js `24.18.0`.
+
+Build the extension scripts:
+
+```sh
+npm run build
+```
 
 Run the unit tests:
 
